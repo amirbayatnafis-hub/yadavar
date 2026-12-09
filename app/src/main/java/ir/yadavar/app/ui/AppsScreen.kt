@@ -93,7 +93,9 @@ fun AppsScreen(onBack: () -> Unit) {
         topBar = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(8.dp)
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "بازگشت") }
                 Text(

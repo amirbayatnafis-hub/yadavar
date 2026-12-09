@@ -31,7 +31,12 @@ fun PlansListScreen(onBack: () -> Unit, onEdit: (Plan) -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "بازگشت") }
                 Text(
                     "همه برنامه‌ها (${plans.size})",

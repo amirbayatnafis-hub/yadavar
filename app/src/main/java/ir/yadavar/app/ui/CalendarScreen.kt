@@ -1,7 +1,6 @@
 package ir.yadavar.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -10,10 +9,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -41,7 +41,13 @@ data class DayCell(
 )
 
 @Composable
-fun CalendarScreen(onOpenDay: (Int) -> Unit, onOpenPlans: () -> Unit, onOpenApps: () -> Unit) {
+fun CalendarScreen(
+    onOpenDay: (Int) -> Unit,
+    onOpenPlans: () -> Unit,
+    onOpenApps: () -> Unit,
+    darkMode: Boolean,
+    onToggleTheme: () -> Unit
+) {
     val todayJdn = remember { Cal.todayJdn() }
     val (jy0, jm0, jd0) = remember { Cal.d2j(todayJdn) }
     var viewYear by remember { mutableIntStateOf(jy0) }
@@ -54,8 +60,6 @@ fun CalendarScreen(onOpenDay: (Int) -> Unit, onOpenPlans: () -> Unit, onOpenApps
         planDays = all.map { it.jdn }.toSet()
     }
 
-    // مناسبت‌های ماه جاری برای هدر
-    val (hy0, hm0, hd0) = remember(viewYear, viewMonth) { Cal.jdnToHijri(Cal.j2d(viewYear, viewMonth, 1)) }
     val todaySolarOcc = remember(todayJdn) {
         Occasions.solar.filter { it.first == jm0 && it.second == jd0 }.map { it.third }
     }
@@ -64,9 +68,11 @@ fun CalendarScreen(onOpenDay: (Int) -> Unit, onOpenPlans: () -> Unit, onOpenApps
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            // ایمن از استاتوس‌بار بالا و نوار ناوبری پایین
+            .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = 14.dp)
     ) {
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
 
         // ---------- هدر گرادیانی ----------
         Box(
@@ -84,7 +90,20 @@ fun CalendarScreen(onOpenDay: (Int) -> Unit, onOpenPlans: () -> Unit, onOpenApps
                         fontSize = 22.sp, color = Color.White,
                         modifier = Modifier.weight(1f)
                     )
-                    // دکمه اپ‌های ما (حالت پررنگ‌تر)
+                    // ---------- دکمه شب/روز ----------
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.22f),
+                        onClick = onToggleTheme
+                    ) {
+                        Icon(
+                            if (darkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = if (darkMode) "حالت روز" else "حالت شب",
+                            tint = Color.White,
+                            modifier = Modifier.padding(9.dp).size(18.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = Color.White.copy(alpha = 0.22f),

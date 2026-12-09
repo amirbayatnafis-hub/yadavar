@@ -1,10 +1,10 @@
 package ir.yadavar.app.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,8 +12,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.yadavar.app.data.Occasions
@@ -61,9 +63,13 @@ fun DayScreen(jdn: Int, onBack: () -> Unit, onNewPlan: () -> Unit, onEditPlan: (
         }
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = 16.dp)
         ) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "بازگشت") }
                 Text(
@@ -111,7 +117,17 @@ fun DayScreen(jdn: Int, onBack: () -> Unit, onNewPlan: () -> Unit, onEditPlan: (
                         }
                     } else {
                         plans.forEachIndexed { i, plan ->
-                            PlanRow(plan, onClick = { onEditPlan(plan.id) })
+                            PlanRow(
+                                plan,
+                                onClick = { onEditPlan(plan.id) },
+                                onOpenLink = {
+                                    if (plan.link.isNotBlank()) {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(plan.link))
+                                        )
+                                    }
+                                }
+                            )
                             if (i < plans.lastIndex) {
                                 HorizontalDivider(
                                     thickness = 0.5.dp,
@@ -161,7 +177,7 @@ fun OccasionRow(text: String, color: Color) {
 }
 
 @Composable
-fun PlanRow(plan: Plan, onClick: () -> Unit) {
+fun PlanRow(plan: Plan, onClick: () -> Unit, onOpenLink: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
@@ -205,6 +221,31 @@ fun PlanRow(plan: Plan, onClick: () -> Unit) {
                         },
                         fontFamily = Vazirmatn, fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            // ---------- لینک جلسه ----------
+            if (plan.link.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onOpenLink?.invoke() }
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Link, null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        "ورود به جلسه",
+                        fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                        textDecoration = TextDecoration.Underline,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
             }

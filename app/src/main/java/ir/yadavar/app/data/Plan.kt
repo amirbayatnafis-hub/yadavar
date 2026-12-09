@@ -17,6 +17,8 @@ data class Plan(
     val repeat: Int = 0,
     /** نوع: جلسه، پیگیری مشتری، قرار ملاقات، یادآوری ساده */
     val kind: String = "جلسه",
+    /** لینک جلسه (اسکای‌روم، گوگل‌میت و...) — اختیاری */
+    val link: String = "",
     val createdAt: Long = System.currentTimeMillis()
 )
 
@@ -37,6 +39,9 @@ interface PlanDao {
     @Query("SELECT * FROM plans WHERE reminderEnabled = 1")
     suspend fun withReminder(): List<Plan>
 
+    @Query("SELECT * FROM plans WHERE jdn >= :today ORDER BY jdn, timeMinutes")
+    suspend fun plansFromDay(today: Int): List<Plan>
+
     @Insert
     suspend fun insert(plan: Plan): Long
 
@@ -50,18 +55,27 @@ interface PlanDao {
     suspend fun deleteById(id: Long)
 }
 
-@Database(entities = [Plan::class], version = 1, exportSchema = false)
+@Database(entities = [Plan::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun planDao(): PlanDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
 
+        /** مایگریشن نسخه 1 به 2: افزودن ستون link */
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE plans ADD COLUMN link TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun get(context: android.content.Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: androidx.room.Room.databaseBuilder(
                     context.applicationContext, AppDatabase::class.java, "yadavar.db"
-                ).build().also { instance = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build().also { instance = it }
             }
     }
 }

@@ -7,7 +7,7 @@ import androidx.navigation.compose.rememberNavController
 import ir.yadavar.app.data.PersianCalendar as Cal
 
 @Composable
-fun AppNav() {
+fun AppNav(darkMode: Boolean, onToggleTheme: () -> Unit) {
     val navController = rememberNavController()
 
     NavHost(navController, startDestination = "calendar") {
@@ -15,7 +15,9 @@ fun AppNav() {
             CalendarScreen(
                 onOpenDay = { jdn -> navController.navigate("day/$jdn") },
                 onOpenPlans = { navController.navigate("plans") },
-                onOpenApps = { navController.navigate("apps") }
+                onOpenApps = { navController.navigate("apps") },
+                darkMode = darkMode,
+                onToggleTheme = onToggleTheme
             )
         }
         composable("day/{jdn}") { backStack ->
