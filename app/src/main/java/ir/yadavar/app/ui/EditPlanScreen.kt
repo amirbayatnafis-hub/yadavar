@@ -2,6 +2,7 @@ package ir.yadavar.app.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -14,14 +15,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.yadavar.app.data.PersianCalendar as Cal
 import ir.yadavar.app.data.Plan
 import ir.yadavar.app.notify.AlarmScheduler
-import java.time.LocalTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,21 +39,26 @@ fun EditPlanScreen(jdn: Int, planId: Long?, onDone: () -> Unit) {
 
     var title by remember(existing) { mutableStateOf(existing?.title ?: "") }
     var note by remember(existing) { mutableStateOf(existing?.note ?: "") }
-    var hour by remember(existing) { mutableStateOf(existing?.let { it.timeMinutes / 60 } ?: 9) }
-    var minute by remember(existing) { mutableStateOf(existing?.let { it.timeMinutes % 60 } ?: 0) }
+    var hourText by remember(existing) { mutableStateOf((existing?.let { it.timeMinutes / 60 } ?: 9).toString()) }
+    var minuteText by remember(existing) { mutableStateOf((existing?.let { it.timeMinutes % 60 } ?: 0).toString()) }
     var kind by remember(existing) { mutableStateOf(existing?.kind ?: "جلسه") }
     var repeat by remember(existing) { mutableStateOf(existing?.repeat ?: 0) }
     var reminder by remember(existing) { mutableStateOf(existing?.reminderEnabled ?: true) }
 
     val kinds = listOf("جلسه", "پیگیری مشتری", "قرار ملاقات", "یادآوری ساده")
     val repeats = listOf("یک‌بار", "روزانه", "هفتگی", "ماهانه")
+    val kindIcons = mapOf("جلسه" to "💼", "پیگیری مشتری" to "📞", "قرار ملاقات" to "🤝", "یادآوری ساده" to "⏰")
+
+    val hour = hourText.toIntOrNull()?.coerceIn(0, 23) ?: 9
+    val minute = minuteText.toIntOrNull()?.coerceIn(0, 59) ?: 0
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
                 IconButton(onClick = onDone) { Icon(Icons.Default.ArrowBack, "بازگشت") }
                 Text(
-                    if (existing == null) "ایجاد برنامه" else "ویرایش برنامه",
+                    if (existing == null) "ایجاد برنامه ✨" else "ویرایش برنامه",
                     fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 18.sp,
                     modifier = Modifier.weight(1f)
                 )
@@ -72,12 +79,13 @@ fun EditPlanScreen(jdn: Int, planId: Long?, onDone: () -> Unit) {
         Column(
             Modifier.fillMaxSize().padding(padding).padding(16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text("عنوان برنامه", fontFamily = Vazirmatn) },
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = LocalTextStyle.current.copy(fontFamily = Vazirmatn)
             )
@@ -85,54 +93,105 @@ fun EditPlanScreen(jdn: Int, planId: Long?, onDone: () -> Unit) {
                 value = note,
                 onValueChange = { note = it },
                 label = { Text("توضیحات (اختیاری)", fontFamily = Vazirmatn) },
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2,
                 textStyle = LocalTextStyle.current.copy(fontFamily = Vazirmatn)
             )
 
             // ---------- ساعت ----------
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("ساعت یادآوری:", fontFamily = Vazirmatn, fontSize = 14.sp)
-                Spacer(Modifier.width(12.dp))
-                NumberPickerish(hour, 0, 23, 1, { hour = it }, "ساعت")
-                Spacer(Modifier.width(8.dp))
-                Text(":", fontFamily = Vazirmatn, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(8.dp))
-                NumberPickerish(minute, 0, 55, 5, { minute = it }, "دقیقه")
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.ChevronRight, null,
+                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("ساعت یادآوری", fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Spacer(Modifier.weight(1f))
+                    OutlinedTextField(
+                        value = hourText,
+                        onValueChange = { v -> if (v.length <= 2) hourText = v.filter { it.isDigit() } },
+                        modifier = Modifier.width(70.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        textStyle = LocalTextStyle.current.copy(
+                            fontFamily = Vazirmatn, fontWeight = FontWeight.Bold,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        ),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                    Text("  :  ", fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    OutlinedTextField(
+                        value = minuteText,
+                        onValueChange = { v -> if (v.length <= 2) minuteText = v.filter { it.isDigit() } },
+                        modifier = Modifier.width(70.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        textStyle = LocalTextStyle.current.copy(
+                            fontFamily = Vazirmatn, fontWeight = FontWeight.Bold,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        ),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                }
             }
 
             // ---------- نوع ----------
-            Text("نوع برنامه:", fontFamily = Vazirmatn, fontSize = 14.sp)
+            Text("نوع برنامه", fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 kinds.forEach { k ->
                     FilterChip(
                         selected = kind == k,
                         onClick = { kind = k },
-                        label = { Text(k, fontFamily = Vazirmatn, fontSize = 12.sp) }
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text("${kindIcons[k]} $k", fontFamily = Vazirmatn, fontSize = 12.sp) }
                     )
                 }
             }
 
             // ---------- تکرار ----------
-            Text("تکرار:", fontFamily = Vazirmatn, fontSize = 14.sp)
+            Text("تکرار", fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeats.forEachIndexed { i, r ->
                     FilterChip(
                         selected = repeat == i,
                         onClick = { repeat = i },
+                        shape = RoundedCornerShape(12.dp),
                         label = { Text(r, fontFamily = Vazirmatn, fontSize = 12.sp) }
                     )
                 }
             }
 
             // ---------- یادآوری ----------
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("یادآوری با اعلان:", fontFamily = Vazirmatn, fontSize = 14.sp,
-                    modifier = Modifier.weight(1f))
-                Switch(checked = reminder, onCheckedChange = { reminder = it })
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("🔔", fontSize = 18.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "یادآوری با اعلان",
+                        fontFamily = Vazirmatn, fontSize = 14.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = reminder, onCheckedChange = { reminder = it })
+                }
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             Button(
                 onClick = {
                     scope.launch {
@@ -154,31 +213,15 @@ fun EditPlanScreen(jdn: Int, planId: Long?, onDone: () -> Unit) {
                     }
                 },
                 enabled = title.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                ),
+                modifier = Modifier.fillMaxWidth().height(54.dp)
             ) {
-                Text("ذخیره برنامه", fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("💾 ذخیره برنامه", fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
+            Spacer(Modifier.height(16.dp))
         }
-    }
-}
-
-/** انتخابگر ساده‌ی عدد با دکمه‌های +/- */
-@Composable
-fun NumberPickerish(value: Int, min: Int, max: Int, step: Int, onChange: (Int) -> Unit, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(onClick = {
-            val next = value + step
-            onChange(if (next > max) min else next)
-        }) { Icon(Icons.Default.ChevronRight, "بعدی") }
-        Text(
-            String.format("%02d", value),
-            fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 18.sp
-        )
-        IconButton(onClick = {
-            val prev = value - step
-            onChange(if (prev < min) max else prev)
-        }) { Icon(Icons.Default.ChevronLeft, "قبلی") }
-        Text(label, fontFamily = Vazirmatn, fontSize = 10.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

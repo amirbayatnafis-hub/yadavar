@@ -14,7 +14,8 @@ fun AppNav() {
         composable("calendar") {
             CalendarScreen(
                 onOpenDay = { jdn -> navController.navigate("day/$jdn") },
-                onOpenPlans = { navController.navigate("plans") }
+                onOpenPlans = { navController.navigate("plans") },
+                onOpenApps = { navController.navigate("apps") }
             )
         }
         composable("day/{jdn}") { backStack ->
@@ -37,6 +38,9 @@ fun AppNav() {
                 onBack = { navController.popBackStack() },
                 onEdit = { plan -> navController.navigate("day/${plan.jdn}/edit/${plan.id}") }
             )
+        }
+        composable("apps") {
+            AppsScreen(onBack = { navController.popBackStack() })
         }
     }
 }

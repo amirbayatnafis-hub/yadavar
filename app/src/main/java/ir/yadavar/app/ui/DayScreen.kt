@@ -3,12 +3,12 @@ package ir.yadavar.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -48,19 +49,21 @@ fun DayScreen(jdn: Int, onBack: () -> Unit, onNewPlan: () -> Unit, onEditPlan: (
     val lunarOcc = Occasions.lunar.filter { it.first == hm && it.second == hd }.map { it.third }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNewPlan,
                 icon = { Icon(Icons.Default.Add, null) },
-                text = { Text("ایجاد برنامه", fontFamily = Vazirmatn) }
+                text = { Text("ایجاد برنامه", fontFamily = Vazirmatn) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.White
             )
         }
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)
         ) {
-            // ---------- هدر ----------
+            Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "بازگشت") }
                 Text(
@@ -85,7 +88,7 @@ fun DayScreen(jdn: Int, onBack: () -> Unit, onNewPlan: () -> Unit, onEditPlan: (
                             OccasionRow(it, color = MaterialTheme.colorScheme.primary)
                         }
                         lunarOcc.forEach {
-                            OccasionRow(it, color = Color(0xFF7B1FA2))
+                            OccasionRow(it, color = Color(0xFF9C27B0))
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -94,15 +97,27 @@ fun DayScreen(jdn: Int, onBack: () -> Unit, onNewPlan: () -> Unit, onEditPlan: (
                 // ---------- برنامه‌های روز ----------
                 SectionCard("برنامه‌های این روز") {
                     if (plans.isEmpty()) {
-                        Text(
-                            "برنامه‌ای برای این روز ثبت نشده است.",
-                            fontFamily = Vazirmatn, fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("🗓️", fontSize = 36.sp)
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "برنامه‌ای برای این روز ثبت نشده است.",
+                                fontFamily = Vazirmatn, fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     } else {
-                        plans.forEach { plan ->
+                        plans.forEachIndexed { i, plan ->
                             PlanRow(plan, onClick = { onEditPlan(plan.id) })
-                            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                            if (i < plans.lastIndex) {
+                                HorizontalDivider(
+                                    thickness = 0.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -117,22 +132,28 @@ fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
             .padding(14.dp)
     ) {
-        Text(
-            title, fontFamily = Vazirmatn, fontWeight = FontWeight.Bold,
-            fontSize = 15.sp, color = MaterialTheme.colorScheme.primary
-        )
-        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                title, fontFamily = Vazirmatn, fontWeight = FontWeight.Bold,
+                fontSize = 15.sp, color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Spacer(Modifier.height(10.dp))
         content()
     }
 }
 
 @Composable
 fun OccasionRow(text: String, color: Color) {
-    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(7.dp).background(color, CircleShape))
         Spacer(Modifier.width(8.dp))
         Text(text, fontFamily = Vazirmatn, fontSize = 14.sp, lineHeight = 20.sp)
@@ -142,16 +163,26 @@ fun OccasionRow(text: String, color: Color) {
 @Composable
 fun PlanRow(plan: Plan, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // ساعت
-        Text(
-            String.format("%02d:%02d", plan.timeMinutes / 60, plan.timeMinutes % 60),
-            fontFamily = Vazirmatn, fontWeight = FontWeight.Bold,
-            fontSize = 15.sp, color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.width(56.dp)
-        )
+        // ساعت در یک باکس رنگی
+        Box(
+            Modifier.clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            Text(
+                String.format("%02d:%02d", plan.timeMinutes / 60, plan.timeMinutes % 60),
+                fontFamily = Vazirmatn, fontWeight = FontWeight.Bold,
+                fontSize = 14.sp, color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(plan.title, fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             if (plan.note.isNotBlank()) {
@@ -160,9 +191,10 @@ fun PlanRow(plan: Plan, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Spacer(Modifier.height(3.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    plan.kind, fontFamily = Vazirmatn, fontSize = 11.sp,
+                    plan.kind, fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.tertiary
                 )
                 if (plan.reminderEnabled) {

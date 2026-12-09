@@ -7,12 +7,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.List
@@ -21,13 +20,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.horizontalScroll
 import ir.yadavar.app.data.Occasions
 import ir.yadavar.app.data.PersianCalendar as Cal
 
@@ -42,9 +41,9 @@ data class DayCell(
 )
 
 @Composable
-fun CalendarScreen(onOpenDay: (Int) -> Unit, onOpenPlans: () -> Unit) {
+fun CalendarScreen(onOpenDay: (Int) -> Unit, onOpenPlans: () -> Unit, onOpenApps: () -> Unit) {
     val todayJdn = remember { Cal.todayJdn() }
-    val (jy0, jm0, _) = remember { Cal.d2j(todayJdn) }
+    val (jy0, jm0, jd0) = remember { Cal.d2j(todayJdn) }
     var viewYear by remember { mutableIntStateOf(jy0) }
     var viewMonth by remember { mutableIntStateOf(jm0) }
 
@@ -55,53 +54,132 @@ fun CalendarScreen(onOpenDay: (Int) -> Unit, onOpenPlans: () -> Unit) {
         planDays = all.map { it.jdn }.toSet()
     }
 
-    Column(Modifier.fillMaxSize().padding(12.dp)) {
-        // ---------- هدر ----------
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "یادآور",
-                fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 26.sp,
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(onClick = onOpenPlans) {
-                Icon(Icons.Default.List, contentDescription = "همه برنامه‌ها")
+    // مناسبت‌های ماه جاری برای هدر
+    val (hy0, hm0, hd0) = remember(viewYear, viewMonth) { Cal.jdnToHijri(Cal.j2d(viewYear, viewMonth, 1)) }
+    val todaySolarOcc = remember(todayJdn) {
+        Occasions.solar.filter { it.first == jm0 && it.second == jd0 }.map { it.third }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 14.dp)
+    ) {
+        Spacer(Modifier.height(10.dp))
+
+        // ---------- هدر گرادیانی ----------
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(GradStart, GradEnd)))
+                .padding(16.dp)
+        ) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "یادآور 💜",
+                        fontFamily = Vazirmatn, fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp, color = Color.White,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // دکمه اپ‌های ما (حالت پررنگ‌تر)
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.White.copy(alpha = 0.22f),
+                        onClick = onOpenApps
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Apps, null,
+                                tint = Color.White, modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                "اپ‌های ما",
+                                fontFamily = Vazirmatn, fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp, color = Color.White
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.22f),
+                        onClick = onOpenPlans
+                    ) {
+                        Icon(
+                            Icons.Default.List, "همه برنامه‌ها",
+                            tint = Color.White,
+                            modifier = Modifier.padding(8.dp).size(18.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "${Cal.weekDayNames[Cal.dayOfWeek(todayJdn)]} $jd0 ${Cal.jalaliMonthNames[jm0 - 1]} $jy0",
+                    fontFamily = Vazirmatn, fontSize = 13.sp, color = Color.White.copy(alpha = 0.9f)
+                )
+                if (todaySolarOcc.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "✨ " + todaySolarOcc.joinToString(" · "),
+                        fontFamily = Vazirmatn, fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
             }
         }
 
+        Spacer(Modifier.height(12.dp))
+
         // ---------- ناوبری ماه ----------
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            // در RTL، اولین آیتم سمت راست است؛ فلش راست = ماه بعد
-            IconButton(onClick = {
-                if (viewMonth == 12) { viewYear += 1; viewMonth = 1 } else viewMonth += 1
-            }) { Icon(Icons.Default.ChevronRight, "ماه بعد") }
+            Row(
+                Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = {
+                    if (viewMonth == 12) { viewYear += 1; viewMonth = 1 } else viewMonth += 1
+                }) { Icon(Icons.Default.ChevronRight, "ماه بعد") }
 
-            Text(
-                "${Cal.jalaliMonthNames[viewMonth - 1]} $viewYear",
-                fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 20.sp,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.Center
-            )
+                Text(
+                    "${Cal.jalaliMonthNames[viewMonth - 1]} $viewYear",
+                    fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center
+                )
 
-            IconButton(onClick = {
-                if (viewMonth == 1) { viewYear -= 1; viewMonth = 12 } else viewMonth -= 1
-            }) { Icon(Icons.Default.ChevronLeft, "ماه قبل") }
+                IconButton(onClick = {
+                    if (viewMonth == 1) { viewYear -= 1; viewMonth = 12 } else viewMonth -= 1
+                }) { Icon(Icons.Default.ChevronLeft, "ماه قبل") }
+            }
         }
 
+        Spacer(Modifier.height(10.dp))
+
         // ---------- روزهای هفته ----------
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
             listOf("ش", "ی", "د", "س", "چ", "پ", "ج").forEachIndexed { i, name ->
                 Text(
                     name,
-                    fontFamily = Vazirmatn, fontSize = 13.sp,
+                    fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 12.sp,
                     color = if (i == 6) HolidayRed else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
                 )
             }
         }
+        Spacer(Modifier.height(4.dp))
 
         // ---------- گرید روزها ----------
         val firstJdn = Cal.j2d(viewYear, viewMonth, 1)
@@ -130,7 +208,7 @@ fun CalendarScreen(onOpenDay: (Int) -> Unit, onOpenPlans: () -> Unit) {
         ) {
             items(cells) { cell ->
                 if (cell == null) {
-                    Spacer(Modifier.height(76.dp))
+                    Spacer(Modifier.height(80.dp))
                 } else {
                     DayCellView(cell) { onOpenDay(cell.jdn) }
                 }
@@ -146,24 +224,21 @@ fun DayCellView(cell: DayCell, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .padding(2.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(
-                if (cell.isToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                else Color.Transparent
-            )
-            .border(
-                1.5.dp,
-                if (cell.isToday) MaterialTheme.colorScheme.primary else Color.Transparent,
-                RoundedCornerShape(12.dp)
-            )
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
+                .size(36.dp)
                 .background(
-                    if (cell.isToday) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    when {
+                        cell.isToday -> Brush.linearGradient(listOf(GradStart, GradEnd))
+                        dow == 6 -> Brush.linearGradient(
+                            listOf(HolidayRed.copy(alpha = 0.12f), HolidayRed.copy(alpha = 0.12f))
+                        )
+                        else -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+                    },
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -172,12 +247,13 @@ fun DayCellView(cell: DayCell, onClick: () -> Unit) {
                 "${cell.jd}",
                 fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 16.sp,
                 color = when {
-                    cell.isToday -> MaterialTheme.colorScheme.onPrimary
+                    cell.isToday -> Color.White
                     dow == 6 -> HolidayRed
                     else -> MaterialTheme.colorScheme.onSurface
                 }
             )
         }
+        Spacer(Modifier.height(2.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${cell.hijriDay}", fontFamily = Vazirmatn, fontSize = 8.sp,
@@ -189,11 +265,9 @@ fun DayCellView(cell: DayCell, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Box(Modifier.height(7.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.height(8.dp), contentAlignment = Alignment.Center) {
             if (cell.hasPlan) {
-                Box(
-                    Modifier.size(5.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape)
-                )
+                Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
             }
         }
     }
