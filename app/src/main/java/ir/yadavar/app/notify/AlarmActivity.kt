@@ -212,7 +212,7 @@ fun AlarmScreen(
             OutlinedButton(
                 onClick = onDismiss,
                 shape = RoundedCornerShape(18.dp),
-                colors = OutlinedButtonDefaults.outlinedButtonColors(
+                colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = Color.White
                 ),
                 border = androidx.compose.foundation.BorderStroke(1.5.dp, Color.White.copy(alpha = 0.7f)),
