@@ -84,7 +84,7 @@ fun PlansListScreen(onBack: () -> Unit, onEdit: (Plan) -> Unit) {
                         }
                     }
                     items(dayPlans, key = { it.id }) { plan ->
-                        PlanRow(plan) { onEdit(plan) }
+                        PlanRow(plan, onClick = { onEdit(plan) })
                         Spacer(Modifier.height(6.dp))
                     }
                 }
