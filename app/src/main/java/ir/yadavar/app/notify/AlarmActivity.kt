@@ -1,12 +1,10 @@
 package ir.yadavar.app.notify
 
-import android.media.AudioAttributes
-import android.media.MediaPlayer
-import android.media.RingtoneManager
+import android.content.Intent
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import android.os.Build
 import android.os.Bundle
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -38,8 +36,10 @@ import ir.yadavar.app.ui.Vazirmatn
  */
 class AlarmActivity : ComponentActivity() {
 
-    private var mediaPlayer: MediaPlayer? = null
-    private var vibrator: Vibrator? = null
+    private fun dismiss() {
+        RingService.dismiss(this, intent.getLongExtra("planId", -1))
+        finish()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,7 +50,6 @@ class AlarmActivity : ComponentActivity() {
             WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         )
-        if (intent.hasExtra("planId")) getSystemService(android.app.NotificationManager::class.java)?.cancel(intent.getLongExtra("planId", -1).toInt())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setTurnScreenOn(true)
             setShowWhenLocked(true)
@@ -58,78 +57,32 @@ class AlarmActivity : ComponentActivity() {
 
         val title = intent.getStringExtra(EXTRA_TITLE) ?: "یادآوری برنامه"
         val text = intent.getStringExtra(EXTRA_TEXT) ?: ""
-        val link = intent.getStringExtra(EXTRA_LINK) ?: ""
-
-        startAlarmSound()
+        val link = meetingUri(intent.getStringExtra(EXTRA_LINK))
+        fun openMeeting() {
+            if (link == null) return
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, link).addCategory(Intent.CATEGORY_BROWSABLE))
+                dismiss()
+            } catch (_: android.content.ActivityNotFoundException) {
+                Toast.makeText(this, "برای باز کردن لینک، مرورگر یا برنامهٔ جلسه را نصب کنید.", Toast.LENGTH_LONG).show()
+            } catch (_: SecurityException) {
+                Toast.makeText(this, "امکان باز کردن این لینک نیست.", Toast.LENGTH_LONG).show()
+            }
+        }
+        if (intent.action == "JOIN" && savedInstanceState == null) { openMeeting(); if (isFinishing) return }
 
         setContent {
+            BackHandler { dismiss() }
             MaterialTheme {
                 AlarmScreen(
                     title = title,
                     text = text,
-                    hasLink = link.isNotBlank(),
-                    onOpenLink = {
-                        stopAlarmSound()
-                        try {
-                            startActivity(
-                                android.content.Intent(
-                                    android.content.Intent.ACTION_VIEW,
-                                    android.net.Uri.parse(link)
-                                )
-                            )
-                        } catch (_: Exception) { }
-                        finish()
-                    },
-                    onDismiss = {
-                        stopAlarmSound()
-                        finish()
-                    }
+                    hasLink = link != null,
+                    onOpenLink = { openMeeting() },
+                    onDismiss = { dismiss() }
                 )
             }
         }
-    }
-
-    private fun startAlarmSound() {
-        try {
-            val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            mediaPlayer = MediaPlayer().apply {
-                setDataSource(this@AlarmActivity, alarmUri)
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                isLooping = true
-                prepare()
-                start()
-            }
-        } catch (_: Exception) { }
-
-        // ویبره‌ی تکرارشونده
-        try {
-            vibrator = getSystemService(Vibrator::class.java)
-            val pattern = longArrayOf(0, 600, 400, 600, 1000)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator?.vibrate(pattern, 0)
-            }
-        } catch (_: Exception) { }
-    }
-
-    private fun stopAlarmSound() {
-        try { mediaPlayer?.stop(); mediaPlayer?.release() } catch (_: Exception) { }
-        mediaPlayer = null
-        try { vibrator?.cancel() } catch (_: Exception) { }
-        vibrator = null
-    }
-
-    override fun onDestroy() {
-        stopAlarmSound()
-        super.onDestroy()
     }
 
     companion object {
