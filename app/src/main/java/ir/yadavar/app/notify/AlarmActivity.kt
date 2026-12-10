@@ -50,7 +50,8 @@ class AlarmActivity : ComponentActivity() {
             WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (intent.hasExtra("planId")) getSystemService(android.app.NotificationManager::class.java)?.cancel(intent.getLongExtra("planId", -1).toInt())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setTurnScreenOn(true)
             setShowWhenLocked(true)
         }

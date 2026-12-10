@@ -116,7 +116,7 @@ fun EditPlanScreen(jdn: Int, planId: Long?, onDone: () -> Unit) {
                                 )
                                 val newId = if (existing == null) db.planDao().insert(plan)
                                             else { db.planDao().update(plan); plan.id }
-                                if (reminder) AlarmScheduler.schedule(context, plan.copy(id = newId))
+                                AlarmScheduler.schedule(context, plan.copy(id = newId))
                                 onDone()
                             }
                         },

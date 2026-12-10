@@ -28,7 +28,7 @@
         <activity
             android:name=".notify.AlarmActivity"
             android:exported="false"
-            android:launchMode="singleInstance"
+            android:launchMode="standard"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@style/Theme.Alarm" />
@@ -38,17 +38,18 @@
             android:enabled="true"
             android:exported="false" />
 
-        <receiver
-            android:name=".notify.ReminderReceiver"
-            android:enabled="true"
-            android:exported="false" />
+
 
         <receiver
             android:name=".notify.BootReceiver"
             android:enabled="true"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
     </application>
