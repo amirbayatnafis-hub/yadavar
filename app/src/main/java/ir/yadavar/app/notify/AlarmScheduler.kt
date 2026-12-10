@@ -49,7 +49,7 @@ object AlarmScheduler {
 
     private fun scheduleAt(context: Context, plan: Plan, triggerAt: Long, requestCode: Int) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val intent = Intent(context, ReminderReceiver::class.java).apply {
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
             putExtra(ReminderReceiver.EXTRA_ID, plan.id)
             putExtra(ReminderReceiver.EXTRA_TITLE, "🔔 ${plan.title}")
             putExtra(ReminderReceiver.EXTRA_TEXT, plan.note.ifBlank { plan.kind })
@@ -116,7 +116,7 @@ object AlarmScheduler {
 
     fun cancel(context: Context, plan: Plan) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val intent = Intent(context, ReminderReceiver::class.java)
+        val intent = Intent(context, AlarmReceiver::class.java)
         val pending = PendingIntent.getBroadcast(
             context, plan.id.toInt(), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
