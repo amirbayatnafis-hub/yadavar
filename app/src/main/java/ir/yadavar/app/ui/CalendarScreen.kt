@@ -3,6 +3,7 @@ package ir.yadavar.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -60,9 +61,7 @@ fun CalendarScreen(
         planDays = all.map { it.jdn }.toSet()
     }
 
-    val todaySolarOcc = remember(todayJdn) {
-        Occasions.solar.filter { it.first == jm0 && it.second == jd0 }.map { it.third }
-    }
+    val todayOcc = remember(todayJdn) { Occasions.forDay(todayJdn) }
 
     Column(
         Modifier
@@ -143,14 +142,6 @@ fun CalendarScreen(
                     "${Cal.weekDayNames[Cal.dayOfWeek(todayJdn)]} $jd0 ${Cal.jalaliMonthNames[jm0 - 1]} $jy0",
                     fontFamily = Vazirmatn, fontSize = 13.sp, color = Color.White.copy(alpha = 0.9f)
                 )
-                if (todaySolarOcc.isNotEmpty()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "✨ " + todaySolarOcc.joinToString(" · "),
-                        fontFamily = Vazirmatn, fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.85f)
-                    )
-                }
             }
         }
 
@@ -230,6 +221,15 @@ fun CalendarScreen(
                     Spacer(Modifier.height(80.dp))
                 } else {
                     DayCellView(cell) { onOpenDay(cell.jdn) }
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("مناسبت‌های امروز · $jd0 ${Cal.jalaliMonthNames[jm0 - 1]}", fontFamily = Vazirmatn, fontWeight = FontWeight.Bold)
+                        if (todayOcc.isEmpty()) Text("برای امروز مناسبتی در فهرست برنامه ثبت نشده است.", fontFamily = Vazirmatn)
+                        else todayOcc.forEach { Text("• $it", fontFamily = Vazirmatn) }
+                    }
                 }
             }
         }

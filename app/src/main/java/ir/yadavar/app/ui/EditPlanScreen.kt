@@ -29,7 +29,7 @@ import ir.yadavar.app.data.Plan
 import ir.yadavar.app.notify.AlarmScheduler
 
 private val KIND_EMOJI = mapOf(
-    "جلسه" to "💼", "پیگیری مشتری" to "📞", "قرار ملاقات" to "🤝", "یادآوری ساده" to "⏰"
+    "جلسه" to "💼", "پیگیری مشتری" to "📞", "قرار ملاقات" to "🤝", "یادآوری ساده" to "⏰", "تولد" to "🎂"
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,7 +57,10 @@ fun EditPlanScreen(jdn: Int, planId: Long?, onDone: () -> Unit) {
     var kindMenu by remember { mutableStateOf(false) }
     var repeatMenu by remember { mutableStateOf(false) }
 
-    val repeats = listOf("بدون تکرار", "روزانه", "هفتگی", "ماهانه")
+    var lead by remember(existing) { mutableIntStateOf(existing?.leadMinutes ?: 0) }
+    var leadMenu by remember { mutableStateOf(false) }
+    val leads = mapOf(0 to "در زمان شروع", 5 to "۵ دقیقه قبل", 15 to "۱۵ دقیقه قبل", 30 to "۳۰ دقیقه قبل", 60 to "یک ساعت قبل")
+    val repeats = listOf("بدون تکرار", "روزانه", "هفتگی", "ماهانه", "سالانه (شمسی)")
     val hour = hourText.toIntOrNull()?.coerceIn(0, 23) ?: 9
     val minute = minuteText.toIntOrNull()?.coerceIn(0, 59) ?: 0
 
@@ -111,9 +114,14 @@ fun EditPlanScreen(jdn: Int, planId: Long?, onDone: () -> Unit) {
                                     link = link.trim(),
                                     timeMinutes = hour * 60 + minute,
                                     reminderEnabled = reminder,
+                                    leadMinutes = lead,
                                     repeat = repeat,
                                     kind = kind
                                 )
+                                if (reminder && repeat == 0 && AlarmScheduler.nextOccurrence(plan, System.currentTimeMillis()) == null) {
+                                    android.widget.Toast.makeText(context, "زمان هشدار گذشته است؛ ساعت یا فاصلهٔ یادآوری را تغییر دهید.", android.widget.Toast.LENGTH_LONG).show()
+                                    return@launch
+                                }
                                 val newId = if (existing == null) db.planDao().insert(plan)
                                             else { db.planDao().update(plan); plan.id }
                                 AlarmScheduler.schedule(context, plan.copy(id = newId))
@@ -230,7 +238,7 @@ fun EditPlanScreen(jdn: Int, planId: Long?, onDone: () -> Unit) {
                     KIND_EMOJI.keys.forEach { k ->
                         DropdownMenuItem(
                             text = { Text("${KIND_EMOJI[k]} $k", fontFamily = Vazirmatn, fontSize = 14.sp) },
-                            onClick = { kind = k; kindMenu = false },
+                            onClick = { if (k == "تولد" && kind != k) repeat = 4; kind = k; kindMenu = false },
                             trailingIcon = if (kind == k) {
                                 { Text("✓", color = MaterialTheme.colorScheme.primary) }
                             } else null
@@ -317,6 +325,18 @@ fun EditPlanScreen(jdn: Int, planId: Long?, onDone: () -> Unit) {
                 }
             }
 
+            if (reminder) {
+                ExposedDropdownMenuBox(expanded = leadMenu, onExpandedChange = { leadMenu = it }) {
+                    OutlinedTextField(value = leads.getValue(lead), onValueChange = {}, readOnly = true,
+                        label = { Text("زمان هشدار", fontFamily = Vazirmatn) },
+                        modifier = Modifier.menuAnchor().fillMaxWidth(),
+                        trailingIcon = { Icon(Icons.Default.ArrowDropDown, null) })
+                    ExposedDropdownMenu(expanded = leadMenu, onDismissRequest = { leadMenu = false }) {
+                        leads.forEach { (minutes, label) -> DropdownMenuItem(text = { Text(label, fontFamily = Vazirmatn) },
+                            onClick = { lead = minutes; leadMenu = false }) }
+                    }
+                }
+            }
             if (repeat > 0) {
                 Text(
                     "ℹ️ برای هر نوبت از برنامه تکرارشونده، یادآوری جداگانه ثبت می‌شود.",

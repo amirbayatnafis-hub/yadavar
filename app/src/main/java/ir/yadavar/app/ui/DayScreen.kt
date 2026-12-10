@@ -47,8 +47,7 @@ fun DayScreen(jdn: Int, onBack: () -> Unit, onNewPlan: () -> Unit, onEditPlan: (
     val (gy, gm, gd) = Cal.d2g(jdn)
     val dow = Cal.dayOfWeek(jdn)
 
-    val solarOcc = Occasions.solar.filter { it.first == jm && it.second == jd }.map { it.third }
-    val lunarOcc = Occasions.lunar.filter { it.first == hm && it.second == hd }.map { it.third }
+    val occasions = remember(jdn) { Occasions.forDay(jdn) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -88,13 +87,10 @@ fun DayScreen(jdn: Int, onBack: () -> Unit, onNewPlan: () -> Unit, onEditPlan: (
 
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 // ---------- مناسبت‌ها ----------
-                if (solarOcc.isNotEmpty() || lunarOcc.isNotEmpty()) {
+                if (occasions.isNotEmpty()) {
                     SectionCard("مناسبت‌ها") {
-                        solarOcc.forEach {
+                        occasions.forEach {
                             OccasionRow(it, color = MaterialTheme.colorScheme.primary)
-                        }
-                        lunarOcc.forEach {
-                            OccasionRow(it, color = Color(0xFF9C27B0))
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -217,7 +213,7 @@ fun PlanRow(plan: Plan, onClick: () -> Unit, onOpenLink: (() -> Unit)? = null) {
                     Spacer(Modifier.width(8.dp))
                     Text(
                         "🔔 " + when (plan.repeat) {
-                            1 -> "روزانه"; 2 -> "هفتگی"; 3 -> "ماهانه"; else -> "یک‌بار"
+                            1 -> "روزانه"; 2 -> "هفتگی"; 3 -> "ماهانه"; 4 -> "سالانه"; else -> "یک‌بار"
                         },
                         fontFamily = Vazirmatn, fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

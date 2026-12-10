@@ -19,7 +19,8 @@ data class Plan(
     val kind: String = "جلسه",
     /** لینک جلسه (اسکای‌روم، گوگل‌میت و...) — اختیاری */
     val link: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "0") val leadMinutes: Int = 0
 )
 
 @Dao
@@ -55,7 +56,7 @@ interface PlanDao {
     suspend fun deleteById(id: Long)
 }
 
-@Database(entities = [Plan::class], version = 2, exportSchema = false)
+@Database(entities = [Plan::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun planDao(): PlanDao
 
@@ -74,7 +75,11 @@ abstract class AppDatabase : RoomDatabase() {
                 instance ?: androidx.room.Room.databaseBuilder(
                     context.applicationContext, AppDatabase::class.java, "yadavar.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, object : androidx.room.migration.Migration(2, 3) {
+                        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                            db.execSQL("ALTER TABLE plans ADD COLUMN leadMinutes INTEGER NOT NULL DEFAULT 0")
+                        }
+                    })
                     .build().also { instance = it }
             }
     }

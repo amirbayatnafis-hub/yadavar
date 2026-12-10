@@ -17,9 +17,10 @@ object AlarmScheduler {
 
     fun nextOccurrence(plan: Plan, now: Long): Long? {
         val zone = ZoneId.systemDefault()
-        val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val lead = plan.leadMinutes * 60_000L
+        val today = java.time.Instant.ofEpochMilli(now + lead).atZone(zone).toLocalDate()
         val start = Cal.toLocalDate(plan.jdn)
-        fun time(d: LocalDate) = d.atTime(plan.timeMinutes / 60, plan.timeMinutes % 60).atZone(zone).toInstant().toEpochMilli()
+        fun time(d: LocalDate) = d.atTime(plan.timeMinutes / 60, plan.timeMinutes % 60).atZone(zone).toInstant().toEpochMilli() - lead
         if (time(start) > now) return time(start)
         when (plan.repeat) {
             1, 2 -> {
@@ -33,6 +34,12 @@ object AlarmScheduler {
                 val (y, m, _) = Cal.d2j(Cal.jdnFromLocalDate(today.year, today.monthValue, today.dayOfMonth))
                 fun monthly(year: Int, month: Int) = time(Cal.toLocalDate(Cal.j2d(year, month, minOf(day, Cal.jalaliMonthLength(year, month)))))
                 return monthly(y,m).takeIf { it > now } ?: monthly(if (m == 12) y+1 else y, m % 12 + 1)
+            }
+            4 -> {
+                val (_, month, day) = Cal.d2j(plan.jdn)
+                val year = Cal.d2j(Cal.jdnFromLocalDate(today.year, today.monthValue, today.dayOfMonth)).first
+                fun yearly(y: Int) = time(Cal.toLocalDate(Cal.j2d(y, month, minOf(day, Cal.jalaliMonthLength(y, month)))))
+                return yearly(year).takeIf { it > now } ?: yearly(year + 1)
             }
             else -> return null
         }
