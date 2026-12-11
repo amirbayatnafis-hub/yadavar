@@ -8,6 +8,12 @@ import kotlinx.coroutines.*
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        // AlarmManager holds the CPU only during onReceive, not our asynchronous Room lookup.
+        val power = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        val wake = power.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "Yadavar:alarmDelivery").apply {
+            setReferenceCounted(false)
+            acquire(10_000L)
+        }
         val result = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -26,7 +32,9 @@ class AlarmReceiver : BroadcastReceiver() {
                     fallback.flags = fallback.flags or Notification.FLAG_INSISTENT
                     nm.notify(RingService.NOTICE, fallback)
                 } catch (_: SecurityException) { nm.notify(RingService.NOTICE, fallback) }
-            } finally { result.finish() }
+            } finally {
+                try { if (wake.isHeld) wake.release() } finally { result.finish() }
+            }
         }
     }
 }

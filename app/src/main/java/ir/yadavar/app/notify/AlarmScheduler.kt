@@ -51,7 +51,12 @@ object AlarmScheduler {
         if (t == null) { cancel(ctx, plan); return }
         val op = operation(ctx, plan.id)
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-            try { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, op); return } catch (_: SecurityException) { /* permission changed */ }
+            val show = PendingIntent.getActivity(ctx, 0, Intent(ctx, ir.yadavar.app.MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE)
+            try {
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(t, show), op)
+                return
+            } catch (_: SecurityException) { /* permission changed */ }
         }
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, op)
     }
